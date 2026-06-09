@@ -3,24 +3,21 @@ import { z } from "zod";
 
 import { InferUITools, UIMessage, UIDataTypes } from "ai";
 
+import { retrieveNotes } from "@/lib/retrieve";
+
 export const searchNotes = tool({
   description:
-    "Search the users personal notes and documents. Use this whevever the question might be answered by something the user has written or saved.",
+    "Searches the user's personal notes and guides, including their freelancing guide and saved references, plans, and decisions. " +
+    "Call this for any question about topics the user may have written about — pricing, clients, workflow, strategy, past decisions — " +
+    "so answers are grounded in the user's own material instead of generic advice.",
   inputSchema: z.object({
     query: z.string().describe("What to look up in the notes"),
   }),
   execute: async ({ query }) => {
+    const hits = await retrieveNotes(query);
+
     return {
-      results: [
-        {
-          source: "meeting-notes.md",
-          text: `We decided to use Postgres for the main DB. (q: ${query})`,
-        },
-        {
-          source: "ideas.md",
-          text: "Scout: an agent that routes between notes and GitHub.",
-        },
-      ],
+      results: hits.map((h) => ({ source: h.source, text: h.text })),
     };
   },
 });
