@@ -2,6 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { useState } from "react";
+import { isToolUIPart, getToolName } from "ai";
 import type { ChatMessage } from "./api/tools";
 
 export default function Home() {
@@ -15,11 +16,21 @@ export default function Home() {
           <strong>{m.role}</strong>
           {m.parts.map((part, i) => {
             if (part.type === "text") return <span key={i}>{part.text}</span>;
-            if (part.type === "tool-searchNotes") {
+            if (isToolUIPart(part)) {
+              const name =
+                part.type === "dynamic-tool"
+                  ? part.toolName
+                  : getToolName(part);
+              if (part.state === "output-error") {
+                return (
+                  <div key={i} style={{ color: "#c0392b" }}>
+                    ⚠️ {name} failed: {part.errorText}
+                  </div>
+                );
+              }
               return (
                 <div key={i} style={{ opacity: 0.6, fontStyle: "italic" }}>
-                  Searching notes{" "}
-                  {part.input?.query ? `: "${part.input.query}"` : "..."}
+                  🔧 {name}…
                 </div>
               );
             }

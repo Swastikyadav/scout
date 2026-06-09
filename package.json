@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.80",
+    "@ai-sdk/mcp": "^1.0.46",
     "@ai-sdk/react": "^3.0.200",
     "ai": "^6.0.197",
     "next": "16.2.7",
