@@ -4,24 +4,26 @@ import { tools, ChatMessage } from "../tools";
 
 import { createMCPClient } from "@ai-sdk/mcp";
 
-const githubMCPClient = await createMCPClient({
-  transport: {
-    type: "http",
-    url: "https://api.githubcopilot.com/mcp/",
-    headers: {
-      Authorization: `Bearer ${process.env.GITHUB_PERSONAL_ACCESS_TOKEN}`,
-    },
-  },
-});
-const githubTools = await githubMCPClient.tools();
-const allow = ["search_repositories", "search_code", "get_file_contents"];
-const filteredGithubTools = Object.fromEntries(
-  Object.entries(githubTools).filter(([name]) => allow.includes(name)),
-);
-console.log(Object.keys(filteredGithubTools));
+const ALLOW = ["search_repositories", "search_code", "get_file_contents"];
 
 export async function POST(req: Request) {
   const { messages }: { messages: ChatMessage[] } = await req.json();
+
+  // Open a fresh MCP client per request so its lifetime matches the request:
+  // opened here, used for the whole agent loop, closed in onFinish below.
+  const githubMCPClient = await createMCPClient({
+    transport: {
+      type: "http",
+      url: "https://api.githubcopilot.com/mcp/",
+      headers: {
+        Authorization: `Bearer ${process.env.GITHUB_PERSONAL_ACCESS_TOKEN}`,
+      },
+    },
+  });
+  const githubTools = await githubMCPClient.tools();
+  const filteredGithubTools = Object.fromEntries(
+    Object.entries(githubTools).filter(([name]) => ALLOW.includes(name)),
+  );
 
   const result = streamText({
     model: google("gemini-2.5-flash"), // free tier
@@ -36,6 +38,9 @@ export async function POST(req: Request) {
     tools: { ...tools, ...filteredGithubTools },
     stopWhen: stepCountIs(5),
     onFinish: async () => {
+      await githubMCPClient.close();
+    },
+    onError: async () => {
       await githubMCPClient.close();
     },
   });
