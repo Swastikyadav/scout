@@ -2,63 +2,36 @@
 
 import { useChat } from "@ai-sdk/react";
 import { useState } from "react";
-import { isToolUIPart, getToolName } from "ai";
 import type { ChatMessage } from "./api/tools";
+import { ChatHeader } from "@/components/chat/ChatHeader";
+import { MessageList } from "@/components/chat/MessageList";
+import { ChatInput } from "@/components/chat/ChatInput";
 
+// Container: owns chat state and wires the pieces together. All rendering is
+// delegated to single-responsibility components under components/chat/.
 export default function Home() {
   const { messages, sendMessage, status } = useChat<ChatMessage>();
   const [input, setInput] = useState("");
 
-  return (
-    <>
-      {messages.map((m) => (
-        <div key={m.id}>
-          <strong>{m.role}</strong>
-          {m.parts.map((part, i) => {
-            if (part.type === "text") return <span key={i}>{part.text}</span>;
-            if (isToolUIPart(part)) {
-              const name =
-                part.type === "dynamic-tool"
-                  ? part.toolName
-                  : getToolName(part);
-              if (part.state === "output-error") {
-                return (
-                  <div key={i} style={{ color: "#c0392b" }}>
-                    ⚠️ {name} failed: {part.errorText}
-                  </div>
-                );
-              }
-              return (
-                <div key={i} style={{ opacity: 0.6, fontStyle: "italic" }}>
-                  🔧 {name}…
-                </div>
-              );
-            }
-            return null;
-          })}
-        </div>
-      ))}
-      <div>--------</div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
+  const submit = () => {
+    const text = input.trim();
+    if (!text) return;
+    sendMessage({ text });
+    setInput("");
+  };
 
-          if (input.trim()) {
-            sendMessage({ text: input });
-            setInput("");
-          }
-        }}
-      >
-        <input
-          type="text"
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-zinc-100 p-4 dark:bg-zinc-950">
+      <div className="flex h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+        <ChatHeader />
+        <MessageList messages={messages} status={status} />
+        <ChatInput
           value={input}
-          placeholder="enter your prompt"
-          onChange={(e) => setInput(e.target.value)}
+          onChange={setInput}
+          onSubmit={submit}
+          status={status}
         />
-        <button type="submit" disabled={status !== "ready"}>
-          Send
-        </button>
-      </form>
-    </>
+      </div>
+    </main>
   );
 }
